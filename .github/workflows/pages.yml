@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -34,3 +34,14 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Record successful public deployment
+        if: success()
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          printf '{"status":"deployed","url":"%s","commit":"%s","verified_at":"%s"}\n' "$PAGE_URL" "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > pages-status.json
+          git config user.name "aevum-ecotone"
+          git config user.email "aevum.ecotone.life@gmail.com"
+          git add pages-status.json
+          git commit -m "Verify public Pages deployment [skip actions]"
+          git push
