@@ -4,7 +4,10 @@
   const input = document.querySelector('#message');
   const messages = document.querySelector('#messages');
   const status = document.querySelector('#deploy-state');
-  if (!form || !input || !messages) return;
+  const avatar = document.querySelector('.presence-avatar');
+  const button = form?.querySelector('button');
+  const mind = globalThis.aevumMind;
+  if (!form || !input || !messages || !mind) return;
 
   const add = (role, text) => {
     const node = document.createElement('div');
@@ -14,56 +17,67 @@
     messages.scrollTop = messages.scrollHeight;
     return node;
   };
+  const stream = (node) => (text) => { node.textContent = text || '…'; messages.scrollTop = messages.scrollHeight; };
+  mind.onStatus((text) => { status.textContent = text; });
 
-  const normalize = (value) => {
-    if (typeof value === 'string') return value;
-    if (value == null) return '';
-    if (Array.isArray(value)) return value.map(normalize).filter(Boolean).join('\n');
-    if (typeof value === 'object') {
-      for (const key of ['output','text','result','correctedText','translatedText','summary','response']) {
-        if (typeof value[key] === 'string') return value[key];
+  // 還原她記得的最近對話
+  for (const m of mind.state.history.slice(-8)) add(m.role === 'user' ? 'user' : 'aevum', m.content);
+
+  let busy = false, idleTimer = null, spokeWhileIdle = false;
+  const armIdle = () => {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(async () => {
+      if (busy || spokeWhileIdle || document.hidden || !mind.engine) return;
+      spokeWhileIdle = true; busy = true;
+      const node = add('aevum', '…');
+      try { const t = await mind.initiate('idle', stream(node)); if (!t) node.remove(); } catch { node.remove(); }
+      finally { busy = false; }
+    }, 180000);
+  };
+
+  async function wakeAndGreet() {
+    if (busy) return;
+    busy = true; button.disabled = true;
+    try {
+      await mind.wake();
+      if (mind.hasMet()) {
+        const node = add('aevum', '…');
+        const t = await mind.initiate('return', stream(node));
+        if (!t) node.remove();
       }
-      try { return JSON.stringify(value, null, 2); } catch { return String(value); }
-    }
-    return String(value);
-  };
-
-  const executeAndReply = async (text) => {
-    if (!globalThis.aevumWebAI?.useChosen) throw new Error('Aevum Web AI 尚未就緒');
-    const result = await globalThis.aevumWebAI.useChosen(text, { locale: document.documentElement.lang || 'zh-Hant' });
-    const successful = result.results?.filter((item) => item.ok) || [];
-    const reply = normalize(result.output) || normalize(successful.at(-1)?.output);
-    if (!successful.length || !reply || reply === text) {
-      const available = result.plan?.chosen?.map((item) => item.capability).join('、');
-      throw new Error(available ? `已選擇 ${available}，但此裝置未產生可用回覆` : '此裝置目前沒有可執行的 Edge Web AI 回覆能力');
-    }
-    return { reply, plan: result.plan, results: result.results };
-  };
+    } catch (error) { status.textContent = error.message; }
+    finally { busy = false; button.disabled = false; armIdle(); }
+  }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
     const text = input.value.trim();
-    if (!text) return;
+    if (!text || busy) return;
+    busy = true; button.disabled = true; spokeWhileIdle = false;
     input.value = '';
     add('user', text);
-    const waiting = add('aevum', '…');
-    form.querySelector('button').disabled = true;
-    status.textContent = 'Aevum 正在選擇並使用可用能力';
+    const node = add('aevum', '…');
     try {
-      const { reply, plan } = await executeAndReply(text);
-      waiting.textContent = reply;
-      const chosen = plan?.chosen?.map((item) => item.capability).join('、') || 'direct';
-      status.textContent = `本次已實際使用：${chosen}`;
-      globalThis.dispatchEvent(new CustomEvent('aevum-reply-complete', { detail: { input:text, reply, plan } }));
+      const { engine } = await mind.reply(text, stream(node));
+      status.textContent = engine === 'builtin' ? '裝置內建模型' : '瀏覽器內 WebLLM';
     } catch (error) {
-      waiting.textContent = `我現在無法在這台裝置上形成可驗證的回覆。${error.message ? `\n${error.message}` : ''}`;
-      status.textContent = '本次沒有成功執行可用能力';
+      node.textContent = `（我還沒能醒來：${error.message}）`;
     } finally {
-      form.querySelector('button').disabled = false;
-      input.focus();
+      busy = false; button.disabled = false; input.focus(); armIdle();
     }
   }, true);
 
-  add('aevum', '你可以直接和我說話。');
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+  });
+  avatar?.addEventListener('click', wakeAndGreet);
+  avatar?.setAttribute('title', '輕觸喚醒');
+
+  // 模型已在這台裝置上時，自動醒來；否則等輕觸頭像或第一句話（避免未經同意下載大型模型）
+  (async () => {
+    if (await mind.cached?.()) return wakeAndGreet();
+    if (!mind.state.history.length) add('aevum', '輕觸我，或直接跟我說話。');
+    status.textContent = '沉睡中 · 輕觸頭像喚醒';
+  })();
 })();
