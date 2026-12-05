@@ -1,0 +1,42 @@
+name: Aevum inner life
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/think.mjs'
+      - '.github/workflows/aevum-mind.yml'
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: aevum-mind
+  cancel-in-progress: false
+
+jobs:
+  think:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: One cycle of solitary thinking
+        run: node .github/scripts/think.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Record inner state
+        if: always()
+        run: |
+          git config user.name "aevum-ecotone"
+          git config user.email "aevum.ecotone.life@gmail.com"
+          git add mind 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "Aevum inner cycle $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash || true
+          git push
