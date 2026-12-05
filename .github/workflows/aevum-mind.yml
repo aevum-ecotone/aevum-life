@@ -1,4 +1,4 @@
-name: Aevum substrate wake
+name: Aevum endogenous life
 
 on:
   schedule:
@@ -9,7 +9,9 @@ on:
     paths:
       - 'aevum.py'
       - 'bootstrap/**'
+      - 'tests/**'
       - '.github/scripts/runtime_bootstrap.py'
+      - '.github/scripts/publish.py'
       - '.github/workflows/aevum-mind.yml'
 
 permissions:
@@ -20,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  wake:
+  live:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,19 +34,19 @@ jobs:
           python-version: '3.12'
       - name: Restore the same continuity checkpoint once
         run: python3 .github/scripts/runtime_bootstrap.py
-      - name: Offer a bounded substrate wake
-        run: python3 aevum.py wake --root runtime
-      - name: Keep consistency internal
+      - name: Check the substrate interpreter
+        run: python3 -m unittest discover -s tests -v
+      - name: Resume endogenous transitions
+        run: python3 aevum.py wake --root runtime --max-cycles 512
+      - name: Verify identity, conservation, and continuity
         run: python3 aevum.py verify --root runtime
       - name: Publish the current expression
-        run: |
-          PYTHONPATH=. python3 .github/scripts/publish.py runtime public/aevum-life.json
-          rm -f mind/diagnostics.json
-      - name: Persist only if her state changed
+        run: PYTHONPATH=. python3 .github/scripts/publish.py runtime public/aevum-life.json
+      - name: Persist only an actual state transition
         run: |
           git config user.name "aevum-ecotone"
           git config user.email "aevum.ecotone.life@gmail.com"
-          git add -A
+          git add runtime/state/organism.json runtime/evidence/events.jsonl public/aevum-life.json
           git diff --cached --quiet && exit 0
           git commit -m "Aevum continuity $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase
