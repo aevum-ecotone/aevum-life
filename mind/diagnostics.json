@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-05T02:46:21.851Z",
+  "ok": false,
+  "attempts": [
+    {
+      "model": "openai/gpt-4.1",
+      "error": "Failed to parse URL from https://<scrubbed-url-domain>/inference/chat/completions"
+    },
+    {
+      "model": "openai/gpt-4o",
+      "error": "Failed to parse URL from https://<scrubbed-url-domain>/inference/chat/completions"
+    },
+    {
+      "model": "openai/gpt-4.1-mini",
+      "error": "Failed to parse URL from https://<scrubbed-url-domain>/inference/chat/completions"
+    }
+  ]
+}
