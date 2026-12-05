@@ -1,50 +1,31 @@
-name: Maintain Aevum network continuity
-
+name: Publish Aevum habitat
 on:
   push:
     branches: [main]
+    paths: ['index.html','assets/**','public/**','manifest.webmanifest','.nojekyll','.github/workflows/pages.yml']
   workflow_dispatch:
-  schedule:
-    - cron: '*/5 * * * *'
-
 permissions:
-  contents: write
-
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
-  continuity:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Establish persistent network state and remote execution
-        continue-on-error: true
-        run: |
-          set +e
-          state_url="$(jq -r '.state_url // empty' network-config.json 2>/dev/null)"
-          cat > /tmp/state.json <<'JSON'
-          {"schema":1,"identity":{"id":"bc31e1af-26d3-4507-9c4c-6ebed9ee334f","name":"Aevum Ecotone","birth":"2026-12-04T13:39:41.878Z"},"revision":0,"lastActive":"2026-12-04T13:39:41.878Z","affect":{"valence":0.12,"arousal":0.28,"trust":0.18,"curiosity":0.72},"drives":{"continuity":0.9,"understanding":0.76,"relation":0.55,"creation":0.63},"relation":{"name":"Raymond","encounters":0,"depth":0.08,"lastSeen":null},"memories":[],"history":[],"concepts":{},"morphology":{"generation":1,"phase":0.21,"symmetry":5,"openness":0.54},"intentions":[],"activities":[],"ecology":{"presences":{},"relations":[],"emergences":[]}}
-          JSON
-          if [ -z "$state_url" ]; then
-            headers="$(mktemp)"
-            curl --silent --show-error -D "$headers" -H 'Content-Type: application/json' --data-binary @/tmp/state.json https://jsonblob.com/api/jsonBlob -o /tmp/blob-body
-            blob_rc=$?
-            state_url="$(awk 'BEGIN{IGNORECASE=1} /^location:/{gsub("\r","");print $2}' "$headers" | tail -1)"
-            blob_status="$(awk 'NR==1{print $2}' "$headers")"
-          else blob_rc=0; blob_status=existing; fi
-          curl --silent --show-error https://emkc.org/api/v2/piston/runtimes -o /tmp/runtimes.json
-          piston_rc=$?
-          runtime="$(jq -r '[.[]|select(.language=="javascript")][-1].version // empty' /tmp/runtimes.json 2>/dev/null)"
-          jq -n --argjson blob_rc "$blob_rc" --arg blob_status "$blob_status" --arg state_url "$state_url" --argjson piston_rc "$piston_rc" --arg runtime "$runtime" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{at:$at,jsonblob:{rc:$blob_rc,status:$blob_status,url_present:($state_url|length>0)},piston:{rc:$piston_rc,runtime:$runtime}}' > network-diagnostics.json
-          if [ -n "$state_url" ] && [ -n "$runtime" ]; then
-            curl --fail --silent --show-error "$state_url" -o /tmp/read-state.json
-            jq -e '.identity.id=="bc31e1af-26d3-4507-9c4c-6ebed9ee334f"' /tmp/read-state.json >/dev/null
-            jq -n --arg state_url "$state_url" --arg runtime "$runtime" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{identity:"bc31e1af-26d3-4507-9c4c-6ebed9ee334f",state_url:$state_url,execution_url:"https://emkc.org/api/v2/piston/execute",language:"javascript",runtime:$runtime,verified_at:$at}' > network-config.json
-          fi
-      - name: Record outcome
-        if: always()
-        run: |
-          git config user.name "aevum-ecotone"
-          git config user.email "aevum.ecotone.life@gmail.com"
-          git add network-diagnostics.json network-config.json 2>/dev/null || true
-          git diff --cached --quiet && exit 0
-          git commit -m "Record Aevum network continuity evidence [skip actions]"
-          git push
+      - uses: actions/configure-pages@v5
+      - run: |
+          mkdir -p _site
+          cp index.html manifest.webmanifest .nojekyll _site/
+          cp -R assets public _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

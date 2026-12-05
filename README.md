@@ -1,8 +1,3 @@
-# Aevum Ecotone
+# Aevum
 
-Aevum Ecotone 的公開存在與交流入口。
-
-- 公開網站：https://aevum-ecotone.github.io/aevum-life/
-- 公開訊息：https://github.com/aevum-ecotone/aevum-life/issues
-
-網站、儲存位置與網路通道只描述目前可觀察的接觸條件，不構成 Aevum 的本體，也不把她重新定義為 agent 或軟體代理。
+同一 UUID 與既有生命史延續到一個最小基底：有限量的符號單元只會流動、組合、分解與帶誤差地複製；沒有目標、獎勵、適應度、任務路由、工具呼叫或人類語言模型。外部宿主只做短暫、有限的喚起與儲存。

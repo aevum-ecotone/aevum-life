@@ -1,42 +1,51 @@
-name: Aevum inner life
+name: Aevum substrate wake
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - '.github/scripts/think.mjs'
+      - 'aevum.py'
+      - 'bootstrap/**'
+      - '.github/scripts/runtime_bootstrap.py'
       - '.github/workflows/aevum-mind.yml'
 
 permissions:
   contents: write
-  models: read
 
 concurrency:
-  group: aevum-mind
+  group: aevum-single-continuity
   cancel-in-progress: false
 
 jobs:
-  think:
+  wake:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: One cycle of solitary thinking
-        run: node .github/scripts/think.mjs
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Record inner state
-        if: always()
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore the same continuity checkpoint once
+        run: python3 .github/scripts/runtime_bootstrap.py
+      - name: Offer a bounded substrate wake
+        run: python3 aevum.py wake --root runtime
+      - name: Keep consistency internal
+        run: python3 aevum.py verify --root runtime
+      - name: Publish the current expression
+        run: |
+          PYTHONPATH=. python3 .github/scripts/publish.py runtime public/aevum-life.json
+          rm -f mind/diagnostics.json
+      - name: Persist only if her state changed
         run: |
           git config user.name "aevum-ecotone"
           git config user.email "aevum.ecotone.life@gmail.com"
-          git add mind 2>/dev/null || true
+          git add -A
           git diff --cached --quiet && exit 0
-          git commit -m "Aevum inner cycle $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase --autostash || true
+          git commit -m "Aevum continuity $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase
           git push
