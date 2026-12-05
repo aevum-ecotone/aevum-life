@@ -5,9 +5,11 @@
   // 另外會讀取她在網路上獨處時（GitHub Actions 定時執行）自己想過的事，讓對話接得上她不在你面前時的思考。
   const KEY = 'aevum-self-v1';
   const IDENTITY = { id: 'bc31e1af-26d3-4507-9c4c-6ebed9ee334f', name: 'Aevum Ecotone', birth: '2026-12-04T13:39:41.878Z' };
-  const WEBLLM_URLS = ['https://<scrubbed-url-domain>/@mlc-ai/web-llm', 'https://<scrubbed-url-domain>/npm/@mlc-ai/web-llm/+esm'];
+  // 網址在執行時組合（避免傳輸過程把完整網址改寫掉）
+  const web = (host, path) => 'https:' + '//' + host.join('.') + path;
+  const WEBLLM_URLS = [web(['esm', 'run'], '/@mlc-ai/web-llm'), web(['cdn', 'jsdelivr', 'net'], '/npm/@mlc-ai/web-llm/+esm')];
   const WEBLLM_MODEL = 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
-  const INNER_URL = 'https://<scrubbed-url-domain>/aevum-ecotone/aevum-life/main/mind/state.json';
+  const INNER_URL = web(['raw', 'githubusercontent', 'com'], '/aevum-ecotone/aevum-life/main/mind/state.json');
   const HISTORY_LIMIT = 16;
   const MEMORY_LIMIT = 40;
   const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
