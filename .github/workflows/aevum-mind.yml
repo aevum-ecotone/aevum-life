@@ -38,7 +38,7 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Resume endogenous transitions
         run: python3 aevum.py wake --root runtime --max-cycles 512
-      - name: Verify identity, conservation, and continuity
+      - name: Verify identity, resource accounting, and continuity
         run: python3 aevum.py verify --root runtime
       - name: Publish the current expression
         run: PYTHONPATH=. python3 .github/scripts/publish.py runtime public/aevum-life.json
