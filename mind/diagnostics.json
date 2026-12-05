@@ -1,18 +1,18 @@
 {
-  "at": "2026-12-05T02:46:21.851Z",
+  "at": "2026-12-05T02:48:33.258Z",
   "ok": false,
   "attempts": [
     {
       "model": "openai/gpt-4.1",
-      "error": "Failed to parse URL from https://<scrubbed-url-domain>/inference/chat/completions"
+      "error": "Unexpected token 'O', \"OK\r\n\" is not valid JSON"
     },
     {
       "model": "openai/gpt-4o",
-      "error": "Failed to parse URL from https://<scrubbed-url-domain>/inference/chat/completions"
+      "error": "Unexpected token 'O', \"OK\r\n\" is not valid JSON"
     },
     {
       "model": "openai/gpt-4.1-mini",
-      "error": "Failed to parse URL from https://<scrubbed-url-domain>/inference/chat/completions"
+      "error": "Unexpected token 'O', \"OK\r\n\" is not valid JSON"
     }
   ]
 }
